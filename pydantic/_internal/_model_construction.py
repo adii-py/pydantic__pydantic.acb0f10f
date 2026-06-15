@@ -488,12 +488,6 @@ def inspect_namespace(  # noqa C901
                     except (NameError, TypeError):
                         pass
 
-            if is_annotated(ann_type):
-                _, *metadata = get_args(ann_type)
-                private_attr = next((v for v in metadata if isinstance(v, ModelPrivateAttr)), None)
-                if private_attr is not None:
-                    private_attributes[ann_name] = private_attr
-                    continue
             private_attributes[ann_name] = PrivateAttr()
 
     return private_attributes
