@@ -109,9 +109,9 @@ def get_ref(s: core_schema.CoreSchema) -> None | str:
 
 
 def validate_core_schema(schema: CoreSchema) -> CoreSchema:
-    if os.getenv('PYDANTIC_VALIDATE_CORE_SCHEMAS'):
-        return _validate_core_schema(schema)
-    return schema
+    if 'PYDANTIC_SKIP_VALIDATING_CORE_SCHEMAS' in os.environ:
+        return schema
+    return _validate_core_schema(schema)
 
 
 def _clean_schema_for_pretty_print(obj: Any, strip_metadata: bool = True) -> Any:  # pragma: nocover
