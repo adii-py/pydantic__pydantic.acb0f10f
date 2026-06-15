@@ -342,13 +342,12 @@ def init_private_attributes(self: BaseModel, context: Any, /) -> None:
         self: The BaseModel instance.
         context: The context.
     """
-    if getattr(self, '__pydantic_private__', None) is None:
-        pydantic_private = {}
-        for name, private_attr in self.__private_attributes__.items():
-            default = private_attr.get_default()
-            if default is not PydanticUndefined:
-                pydantic_private[name] = default
-        object_setattr(self, '__pydantic_private__', pydantic_private)
+    pydantic_private = {}
+    for name, private_attr in self.__private_attributes__.items():
+        default = private_attr.get_default()
+        if default is not PydanticUndefined:
+            pydantic_private[name] = default
+    object_setattr(self, '__pydantic_private__', pydantic_private)
 
 
 def get_model_post_init(namespace: dict[str, Any], bases: tuple[type[Any], ...]) -> Callable[..., Any] | None:
