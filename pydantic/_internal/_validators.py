@@ -307,12 +307,9 @@ def less_than_or_equal_validator(x: Any, le: Any) -> Any:
 
 
 def multiple_of_validator(x: Any, multiple_of: Any) -> Any:
-    try:
-        if x % multiple_of:
-            raise PydanticKnownError('multiple_of', {'multiple_of': _safe_repr(multiple_of)})
-        return x
-    except TypeError:
-        raise TypeError(f"Unable to apply constraint 'multiple_of' to supplied value {x}")
+    if not (x % multiple_of == 0):
+        raise PydanticKnownError('multiple_of', {'multiple_of': multiple_of})
+    return x
 
 
 def min_length_validator(x: Any, min_length: Any) -> Any:
