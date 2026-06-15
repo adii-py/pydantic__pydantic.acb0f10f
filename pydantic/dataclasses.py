@@ -254,8 +254,7 @@ def dataclass(
 
         cls = dataclasses.dataclass(  # type: ignore[call-overload]
             cls,
-            # the value of init here doesn't affect anything except that it makes it easier to generate a signature
-            init=True,
+            init=init,
             repr=repr,
             eq=eq,
             order=order,
