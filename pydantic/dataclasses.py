@@ -14,7 +14,6 @@ from ._internal import _config, _decorators, _namespace_utils, _typing_extra
 from ._internal import _dataclasses as _pydantic_dataclasses
 from ._migration import getattr_migration
 from .config import ConfigDict
-from .errors import PydanticUserError
 from .fields import Field, FieldInfo, PrivateAttr
 
 if TYPE_CHECKING:
@@ -92,7 +91,6 @@ else:
         config: ConfigDict | type[object] | None = None,
         validate_on_init: bool | None = None,
     ) -> type[PydanticDataclass]: ...
-
 
 @dataclass_transform(field_specifiers=(dataclasses.field, Field, PrivateAttr))
 def dataclass(
@@ -191,14 +189,6 @@ def dataclass(
         Returns:
             A Pydantic dataclass.
         """
-        from ._internal._utils import is_model_class
-
-        if is_model_class(cls):
-            raise PydanticUserError(
-                f'Cannot create a Pydantic dataclass from {cls.__name__} as it is already a Pydantic model',
-                code='dataclass-on-model',
-            )
-
         original_cls = cls
 
         # we warn on conflicting config specifications, but only if the class doesn't have a dataclass base

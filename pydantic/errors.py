@@ -67,7 +67,6 @@ PydanticErrorCodes = Literal[
     'clashing-init-and-init-var',
     'model-config-invalid-field-name',
     'with-config-on-model',
-    'dataclass-on-model',
     'validate-call-type',
     'unpack-typed-dict',
     'overlapping-unpack-typed-dict',
