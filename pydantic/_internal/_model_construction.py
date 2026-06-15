@@ -11,7 +11,7 @@ import weakref
 from abc import ABCMeta
 from functools import cache, partial, wraps
 from types import FunctionType
-from typing import Any, Callable, Generic, Literal, NoReturn, cast
+from typing import Any, Callable, ForwardRef, Generic, Literal, NoReturn, cast
 
 from pydantic_core import PydanticUndefined, SchemaSerializer
 from typing_extensions import TypeAliasType, dataclass_transform, deprecated, get_args
@@ -29,10 +29,9 @@ from ._mock_val_ser import set_model_mocks
 from ._namespace_utils import NsResolver
 from ._signature import generate_pydantic_signature
 from ._typing_extra import (
-    _make_forward_ref,
     eval_type_backport,
     is_annotated,
-    is_classvar_annotation,
+    is_classvar,
     parent_frame_namespace,
 )
 from ._utils import LazyClassAttribute, SafeGetItemProxy
@@ -468,9 +467,7 @@ def inspect_namespace(  # noqa C901
             is_valid_privateattr_name(ann_name)
             and ann_name not in private_attributes
             and ann_name not in ignored_names
-            # This condition can be a false negative when `ann_type` is stringified,
-            # but it is handled in most cases in `set_model_fields`:
-            and not is_classvar_annotation(ann_type)
+            and not is_classvar(ann_type)
             and ann_type not in all_ignored_types
             and getattr(ann_type, '__module__', None) != 'functools'
         ):
@@ -480,11 +477,7 @@ def inspect_namespace(  # noqa C901
                 frame = sys._getframe(2)
                 if frame is not None:
                     try:
-                        ann_type = eval_type_backport(
-                            _make_forward_ref(ann_type, is_argument=False, is_class=True),
-                            globalns=frame.f_globals,
-                            localns=frame.f_locals,
-                        )
+                        ann_type = eval_type_backport(ForwardRef(ann_type), globalns=frame.f_globals, localns=frame.f_locals)
                     except (NameError, TypeError):
                         pass
 
