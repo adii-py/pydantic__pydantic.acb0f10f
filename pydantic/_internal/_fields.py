@@ -260,14 +260,6 @@ def collect_model_fields(  # noqa: C901
             except AttributeError:
                 pass  # indicates the attribute was on a parent class
 
-        # Use cls.__dict__['__pydantic_decorators__'] instead of cls.__pydantic_decorators__
-        # to make sure the decorators have already been built for this exact class
-        decorators: DecoratorInfos = cls.__dict__['__pydantic_decorators__']
-        if ann_name in decorators.computed_fields:
-            raise TypeError(
-                f'Field {ann_name!r} of class {cls.__name__!r} overrides symbol of same name in a parent class. '
-                'This override with a computed_field is incompatible.'
-            )
         fields[ann_name] = field_info
 
     if typevars_map:
@@ -424,9 +416,6 @@ def collect_dataclass_fields(
 
     if typevars_map:
         for field in fields.values():
-            # We don't pass any ns, as `field.annotation`
-            # was already evaluated. TODO: is this method relevant?
-            # Can't we juste use `_generics.replace_types`?
             field.apply_typevars_map(typevars_map)
 
     if config_wrapper is not None and config_wrapper.use_attribute_docstrings:
