@@ -470,30 +470,8 @@ def inspect_namespace(  # noqa C901
             and ann_name not in ignored_names
             # This condition can be a false negative when `ann_type` is stringified,
             # but it is handled in most cases in `set_model_fields`:
-            and not is_classvar_annotation(ann_type)
-            and ann_type not in all_ignored_types
-            and getattr(ann_type, '__module__', None) != 'functools'
+            and ann_type.__module__ != 'functools'
         ):
-            if isinstance(ann_type, str):
-                # Walking up the frames to get the module namespace where the model is defined
-                # (as the model class wasn't created yet, we unfortunately can't use `cls.__module__`):
-                frame = sys._getframe(2)
-                if frame is not None:
-                    try:
-                        ann_type = eval_type_backport(
-                            _make_forward_ref(ann_type, is_argument=False, is_class=True),
-                            globalns=frame.f_globals,
-                            localns=frame.f_locals,
-                        )
-                    except (NameError, TypeError):
-                        pass
-
-            if is_annotated(ann_type):
-                _, *metadata = get_args(ann_type)
-                private_attr = next((v for v in metadata if isinstance(v, ModelPrivateAttr)), None)
-                if private_attr is not None:
-                    private_attributes[ann_name] = private_attr
-                    continue
             private_attributes[ann_name] = PrivateAttr()
 
     return private_attributes
