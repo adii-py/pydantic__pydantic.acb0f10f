@@ -155,9 +155,10 @@ class _Pipeline(Generic[_InT, _OutT]):
         If no type is provided, the type of the field is used.
 
         Types are parsed in Pydantic's `lax` mode by default,
-        but you can enable `strict` mode by passing `strict=True`.
+        TODO: Eventually overload with type[_NewOutT] as one option and ellipsis or EllipsisType as the other, 
+        but this is blocked by 3.8 and 3.9 support.
         """
-        if isinstance(tp, EllipsisType):
+        if tp is EllipsisType:
             return _Pipeline[_InT, Any](self._steps + (_ValidateAs(_FieldTypeMarker, strict=strict),))
         return _Pipeline[_InT, _NewOutT](self._steps + (_ValidateAs(tp, strict=strict),))
 
