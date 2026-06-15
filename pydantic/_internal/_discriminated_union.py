@@ -259,13 +259,10 @@ class _ApplyInferredDiscriminator:
             'definition-ref',
         } and not _core_utils.is_function_with_inner_schema(choice):
             # We should eventually handle 'definition-ref' as well
-            err_str = f'The core schema type {choice["type"]!r} is not a valid discriminated union variant.'
-            if choice['type'] == 'list':
-                err_str += (
-                    ' If you are making use of a list of union types, make sure the discriminator is applied to the '
-                    'union type and not the list (e.g. `list[Annotated[<T> | <U>, Field(discriminator=...)]]`).'
-                )
-            raise TypeError(err_str)
+            raise TypeError(
+                f'{choice["type"]!r} is not a valid discriminated union variant;'
+                ' should be a `BaseModel` or `dataclass`'
+            )
         else:
             if choice['type'] == 'tagged-union' and self._is_discriminator_shared(choice):
                 # In this case, this inner tagged-union is compatible with the outer tagged-union,
@@ -275,8 +272,8 @@ class _ApplyInferredDiscriminator:
                 self._choices_to_handle.extend(subchoices[::-1])
                 return
 
-            inferred_discriminator_values = self._infer_discriminator_values_for_choice(choice, source_name=None)
-            self._set_unique_choice_for_values(choice, inferred_discriminator_values)
+        inferred_discriminator_values = self._infer_discriminator_values_for_choice(choice, source_name=None)
+        self._set_unique_choice_for_values(choice, inferred_discriminator_values)
 
     def _is_discriminator_shared(self, choice: core_schema.TaggedUnionSchema) -> bool:
         """This method returns a boolean indicating whether the discriminator for the `choice`
@@ -299,10 +296,13 @@ class _ApplyInferredDiscriminator:
         """
         if choice['type'] == 'definitions':
             return self._infer_discriminator_values_for_choice(choice['schema'], source_name=source_name)
-
+        elif choice['type'] == 'function-plain':
+            raise TypeError(
+                f'{choice["type"]!r} is not a valid discriminated union variant;'
+                ' should be a `BaseModel` or `dataclass`'
+            )
         elif _core_utils.is_function_with_inner_schema(choice):
             return self._infer_discriminator_values_for_choice(choice['schema'], source_name=source_name)
-
         elif choice['type'] == 'lax-or-strict':
             return sorted(
                 set(
@@ -310,7 +310,6 @@ class _ApplyInferredDiscriminator:
                     + self._infer_discriminator_values_for_choice(choice['strict_schema'], source_name=None)
                 )
             )
-
         elif choice['type'] == 'tagged-union':
             values: list[str | int] = []
             # Ignore str/int "choices" since these are just references to other choices
@@ -319,7 +318,6 @@ class _ApplyInferredDiscriminator:
                 subchoice_values = self._infer_discriminator_values_for_choice(subchoice, source_name=None)
                 values.extend(subchoice_values)
             return values
-
         elif choice['type'] == 'union':
             values = []
             for subchoice in choice['choices']:
@@ -327,39 +325,29 @@ class _ApplyInferredDiscriminator:
                 subchoice_values = self._infer_discriminator_values_for_choice(subchoice_schema, source_name=None)
                 values.extend(subchoice_values)
             return values
-
         elif choice['type'] == 'nullable':
             self._should_be_nullable = True
             return self._infer_discriminator_values_for_choice(choice['schema'], source_name=None)
-
         elif choice['type'] == 'model':
             return self._infer_discriminator_values_for_choice(choice['schema'], source_name=choice['cls'].__name__)
-
         elif choice['type'] == 'dataclass':
             return self._infer_discriminator_values_for_choice(choice['schema'], source_name=choice['cls'].__name__)
-
         elif choice['type'] == 'model-fields':
             return self._infer_discriminator_values_for_model_choice(choice, source_name=source_name)
-
         elif choice['type'] == 'dataclass-args':
             return self._infer_discriminator_values_for_dataclass_choice(choice, source_name=source_name)
-
         elif choice['type'] == 'typed-dict':
             return self._infer_discriminator_values_for_typed_dict_choice(choice, source_name=source_name)
-
         elif choice['type'] == 'definition-ref':
             schema_ref = choice['schema_ref']
             if schema_ref not in self.definitions:
                 raise MissingDefinitionForUnionRef(schema_ref)
             return self._infer_discriminator_values_for_choice(self.definitions[schema_ref], source_name=source_name)
         else:
-            err_str = f'The core schema type {choice["type"]!r} is not a valid discriminated union variant.'
-            if choice['type'] == 'list':
-                err_str += (
-                    ' If you are making use of a list of union types, make sure the discriminator is applied to the '
-                    'union type and not the list (e.g. `list[Annotated[<T> | <U>, Field(discriminator=...)]]`).'
-                )
-            raise TypeError(err_str)
+            raise TypeError(
+                f'{choice["type"]!r} is not a valid discriminated union variant;'
+                ' should be a `BaseModel` or `dataclass`'
+            )
 
     def _infer_discriminator_values_for_typed_dict_choice(
         self, choice: core_schema.TypedDictSchema, source_name: str | None = None
