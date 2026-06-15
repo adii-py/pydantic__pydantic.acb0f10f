@@ -95,7 +95,7 @@ else:
 
 
 @dataclass_transform(field_specifiers=(dataclasses.field, Field, PrivateAttr))
-def dataclass(
+def dataclass(  # noqa: C901
     _cls: type[_T] | None = None,
     *,
     init: Literal[False] = False,
@@ -201,19 +201,12 @@ def dataclass(
 
         original_cls = cls
 
-        # we warn on conflicting config specifications, but only if the class doesn't have a dataclass base
-        # because a dataclass base might provide a __pydantic_config__ attribute that we don't want to warn about
-        has_dataclass_base = any(dataclasses.is_dataclass(base) for base in cls.__bases__)
-        if not has_dataclass_base and config is not None and hasattr(cls, '__pydantic_config__'):
-            warn(
-                f'`config` is set via both the `dataclass` decorator and `__pydantic_config__` for dataclass {cls.__name__}. '
-                f'The `config` specification from `dataclass` decorator will take priority.',
-                category=UserWarning,
-                stacklevel=2,
-            )
-
-        # if config is not explicitly provided, try to read it from the type
-        config_dict = config if config is not None else getattr(cls, '__pydantic_config__', None)
+        config_dict = config
+        if config_dict is None:
+            # if not explicitly provided, read from the type
+            cls_config = getattr(cls, '__pydantic_config__', None)
+            if cls_config is not None:
+                config_dict = cls_config
         config_wrapper = _config.ConfigWrapper(config_dict)
         decorators = _decorators.DecoratorInfos.build(cls)
 
@@ -279,7 +272,9 @@ def dataclass(
         _pydantic_dataclasses.complete_dataclass(cls, config_wrapper, raise_errors=False)
         return cls
 
-    return create_dataclass if _cls is None else create_dataclass(_cls)
+    if _cls is None:
+        return create_dataclass
+    return create_dataclass(_cls)
 
 
 __getattr__ = getattr_migration(__name__)
