@@ -230,20 +230,6 @@ def collect_model_fields(  # noqa: C901
                 # the field info later:
                 field_info._original_annotation = ann_type
         else:  # An assigned value is present (either the default value, or a `Field()` function)
-            _warn_on_nested_alias_in_annotation(ann_type, ann_name)
-            if isinstance(assigned_value, FieldInfo_) and ismethoddescriptor(assigned_value.default):
-                # `assigned_value` was fetched using `getattr`, which triggers a call to `__get__`
-                # for descriptors, so we do the same if the `= field(default=...)` form is used.
-                # Note that we only do this for method descriptors for now, we might want to
-                # extend this to any descriptor in the future (by simply checking for
-                # `hasattr(assigned_value.default, '__get__')`).
-                assigned_value.default = assigned_value.default.__get__(None, cls)
-
-            # The `from_annotated_attribute()` call below mutates the assigned `Field()`, so make a copy:
-            original_assignment = (
-                copy(assigned_value) if not evaluated and isinstance(assigned_value, FieldInfo_) else assigned_value
-            )
-
             field_info = FieldInfo_.from_annotated_attribute(ann_type, assigned_value)
             if not evaluated:
                 field_info._complete = False
@@ -278,22 +264,6 @@ def collect_model_fields(  # noqa: C901
     if config_wrapper.use_attribute_docstrings:
         _update_fields_from_docstrings(cls, fields)
     return fields, class_vars
-
-
-def _warn_on_nested_alias_in_annotation(ann_type: type[Any], ann_name: str) -> None:
-    FieldInfo = import_cached_field_info()
-
-    args = getattr(ann_type, '__args__', None)
-    if args:
-        for anno_arg in args:
-            if _typing_extra.is_annotated(anno_arg):
-                for anno_type_arg in _typing_extra.get_args(anno_arg):
-                    if isinstance(anno_type_arg, FieldInfo) and anno_type_arg.alias is not None:
-                        warnings.warn(
-                            f'`alias` specification on field "{ann_name}" must be set on outermost annotation to take effect.',
-                            UserWarning,
-                        )
-                        return
 
 
 def _is_finalvar_with_default_val(ann_type: type[Any], assigned_value: Any) -> bool:
