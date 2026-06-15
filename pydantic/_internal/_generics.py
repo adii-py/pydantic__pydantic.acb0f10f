@@ -312,8 +312,7 @@ def replace_types(type_: Any, type_map: Mapping[TypeVar, Any] | None) -> Any:
         # We also cannot use isinstance() since we have to compare types.
         if sys.version_info >= (3, 10) and origin_type is types.UnionType:
             return _UnionGenericAlias(origin_type, resolved_type_args)
-        # NotRequired[T] and Required[T] don't support tuple type resolved_type_args, hence the condition below
-        return origin_type[resolved_type_args[0] if len(resolved_type_args) == 1 else resolved_type_args]
+        return origin_type[resolved_type_args]
 
     # We handle pydantic generic models separately as they don't have the same
     # semantics as "typing" classes or generic aliases
@@ -444,12 +443,6 @@ def get_cached_generic_type_early(parent: type[BaseModel], typevar_values: Any) 
     _early_cache_key is optimized to be as quick to compute as possible (for repeated-access speed), and the
     _late_cache_key is optimized to be as "correct" as possible, so that two types that will ultimately be the
     same after resolving the type arguments will always produce cache hits.
-
-    If we wanted to move to only using a single cache key per type, we would either need to always use the
-    slower/more computationally intensive logic associated with _late_cache_key, or would need to accept
-    that Model[List[T]][int] is a different type than Model[List[T]][int]. Because we rely on subclass relationships
-    during validation, I think it is worthwhile to ensure that types that are functionally equivalent are actually
-    equal.
     """
     return _GENERIC_TYPES_CACHE.get(_early_cache_key(parent, typevar_values))
 
