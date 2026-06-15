@@ -419,8 +419,7 @@ def generic_recursion_self_type(
             yield self_type
         else:
             previously_seen_type_refs.add(type_ref)
-            yield
-            previously_seen_type_refs.remove(type_ref)
+            yield None
     finally:
         if token:
             _generic_recursion_cache.reset(token)
@@ -444,12 +443,6 @@ def get_cached_generic_type_early(parent: type[BaseModel], typevar_values: Any) 
     _early_cache_key is optimized to be as quick to compute as possible (for repeated-access speed), and the
     _late_cache_key is optimized to be as "correct" as possible, so that two types that will ultimately be the
     same after resolving the type arguments will always produce cache hits.
-
-    If we wanted to move to only using a single cache key per type, we would either need to always use the
-    slower/more computationally intensive logic associated with _late_cache_key, or would need to accept
-    that Model[List[T]][int] is a different type than Model[List[T]][int]. Because we rely on subclass relationships
-    during validation, I think it is worthwhile to ensure that types that are functionally equivalent are actually
-    equal.
     """
     return _GENERIC_TYPES_CACHE.get(_early_cache_key(parent, typevar_values))
 
