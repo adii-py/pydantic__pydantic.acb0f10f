@@ -221,14 +221,12 @@ class Decorator(Generic[DecoratorInfoType]):
     and the bound function (which we have after the class itself is created).
 
     Attributes:
-        cls_ref: The class ref.
         cls_var_name: The decorated function name.
         func: The decorated function.
         shim: A wrapper function to wrap V1 style function.
         info: The decorator info.
     """
 
-    cls_ref: str
     cls_var_name: str
     func: Callable[..., Any]
     shim: Callable[[Any], Any] | None
@@ -263,7 +261,6 @@ class Decorator(Generic[DecoratorInfoType]):
             if isinstance(attribute, PydanticDescriptorProxy):
                 func = unwrap_wrapped_function(attribute.wrapped)
         return Decorator(
-            cls_ref=get_type_ref(cls_),
             cls_var_name=cls_var_name,
             func=func,
             shim=shim,
@@ -471,20 +468,6 @@ class DecoratorInfos:
                         model_dc, cls_var_name=var_name, shim=var_value.shim, info=info
                     )
                 elif isinstance(info, FieldSerializerDecoratorInfo):
-                    # check whether a serializer function is already registered for fields
-                    for field_serializer_decorator in res.field_serializers.values():
-                        # check that each field has at most one serializer function.
-                        # serializer functions for the same field in subclasses are allowed,
-                        # and are treated as overrides
-                        if field_serializer_decorator.cls_var_name == var_name:
-                            continue
-                        for f in info.fields:
-                            if f in field_serializer_decorator.info.fields:
-                                raise PydanticUserError(
-                                    'Multiple field serializer functions were defined '
-                                    f'for field {f!r}, this is not allowed.',
-                                    code='multiple-field-serializers',
-                                )
                     res.field_serializers[var_name] = Decorator.build(
                         model_dc, cls_var_name=var_name, shim=var_value.shim, info=info
                     )
