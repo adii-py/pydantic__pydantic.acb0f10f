@@ -7,7 +7,7 @@ import warnings
 from collections.abc import Mapping
 from copy import copy
 from functools import cache
-from inspect import Parameter, ismethoddescriptor, signature
+from inspect import Parameter, signature
 from re import Pattern
 from typing import TYPE_CHECKING, Any, Callable, TypeVar
 
@@ -231,14 +231,6 @@ def collect_model_fields(  # noqa: C901
                 field_info._original_annotation = ann_type
         else:  # An assigned value is present (either the default value, or a `Field()` function)
             _warn_on_nested_alias_in_annotation(ann_type, ann_name)
-            if isinstance(assigned_value, FieldInfo_) and ismethoddescriptor(assigned_value.default):
-                # `assigned_value` was fetched using `getattr`, which triggers a call to `__get__`
-                # for descriptors, so we do the same if the `= field(default=...)` form is used.
-                # Note that we only do this for method descriptors for now, we might want to
-                # extend this to any descriptor in the future (by simply checking for
-                # `hasattr(assigned_value.default, '__get__')`).
-                assigned_value.default = assigned_value.default.__get__(None, cls)
-
             # The `from_annotated_attribute()` call below mutates the assigned `Field()`, so make a copy:
             original_assignment = (
                 copy(assigned_value) if not evaluated and isinstance(assigned_value, FieldInfo_) else assigned_value
@@ -254,7 +246,6 @@ def collect_model_fields(  # noqa: C901
 
             # attributes which are fields are removed from the class namespace:
             # 1. To match the behaviour of annotation-only fields
-            # 2. To avoid false positives in the NameError check above
             try:
                 delattr(cls, ann_name)
             except AttributeError:
