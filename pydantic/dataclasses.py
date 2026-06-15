@@ -15,7 +15,7 @@ from ._internal import _dataclasses as _pydantic_dataclasses
 from ._migration import getattr_migration
 from .config import ConfigDict
 from .errors import PydanticUserError
-from .fields import Field, FieldInfo, PrivateAttr
+from .fields import Field, PrivateAttr
 
 if TYPE_CHECKING:
     from ._internal._dataclasses import PydanticDataclass
@@ -60,7 +60,7 @@ if sys.version_info >= (3, 10):
         kw_only: bool = ...,
         slots: bool = ...,
     ) -> type[PydanticDataclass]: ...
-
+    
 else:
 
     @dataclass_transform(field_specifiers=(dataclasses.field, Field, PrivateAttr))
@@ -236,7 +236,7 @@ def dataclass(
                 bases = bases + (generic_base,)
             cls = types.new_class(cls.__name__, bases)
 
-        make_pydantic_fields_compatible(cls)
+        # (Reverted added call to make_pydantic_fields_compatible(cls))
 
         # Respect frozen setting from dataclass constructor and fallback to config setting if not provided
         if frozen is not None:
