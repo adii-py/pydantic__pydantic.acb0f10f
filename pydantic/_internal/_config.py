@@ -1,13 +1,14 @@
 from __future__ import annotations as _annotations
 
 import warnings
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from re import Pattern
 from typing import (
     TYPE_CHECKING,
     Any,
     Callable,
-    Literal,
+    ContextManager,
+    Iterator,
     cast,
 )
 
@@ -237,20 +238,22 @@ class ConfigWrapperStack:
     def tail(self) -> ConfigWrapper:
         return self._config_wrapper_stack[-1]
 
-    @contextmanager
-    def push(self, config_wrapper: ConfigWrapper | ConfigDict | None):
+    def push(self, config_wrapper: ConfigWrapper | ConfigDict | None) -> ContextManager[None]:
         if config_wrapper is None:
-            yield
-            return
+            return nullcontext()
 
         if not isinstance(config_wrapper, ConfigWrapper):
             config_wrapper = ConfigWrapper(config_wrapper, check=False)
 
-        self._config_wrapper_stack.append(config_wrapper)
-        try:
-            yield
-        finally:
-            self._config_wrapper_stack.pop()
+        @contextmanager
+        def _context_manager() -> Iterator[None]:
+            self._config_wrapper_stack.append(config_wrapper)
+            try:
+                yield
+            finally:
+                self._config_wrapper_stack.pop()
+
+        return _context_manager()
 
 
 config_defaults = ConfigDict(
