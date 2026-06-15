@@ -447,4 +447,4 @@ else:
             )
             return schema
 
-        __hash__ = object.__hash__
+        # The __hash__ method added by the patch has been removed.

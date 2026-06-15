@@ -768,7 +768,7 @@ else:
         '''
 
         @classmethod
-        def __class_getitem__(cls, item: AnyType) -> AnyType:
+        def __class_getitem__(cls, item: Any) -> Any:
             return Annotated[item, cls()]
 
         @classmethod
@@ -791,7 +791,7 @@ else:
                 )
                 return core_schema.json_or_python_schema(python_schema=instance_of_schema, json_schema=original_schema)
 
-        __hash__ = object.__hash__
+        # __hash__ assignment removed
 
 
 if TYPE_CHECKING:
@@ -825,4 +825,4 @@ else:
                 ),
             )
 
-        __hash__ = object.__hash__
+        # __hash__ assignment removed
