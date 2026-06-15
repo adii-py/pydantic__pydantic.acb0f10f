@@ -426,9 +426,7 @@ def __getattr__(attr_name: str) -> object:
     package, module_name = dynamic_attr
 
     if module_name == '__module__':
-        result = import_module(f'.{attr_name}', package=package)
-        globals()[attr_name] = result
-        return result
+        return import_module(attr_name, package=package)
     else:
         module = import_module(module_name, package=package)
         result = getattr(module, attr_name)
