@@ -113,17 +113,15 @@ class ModelMetaclass(ABCMeta):
                 namespace, config_wrapper.ignored_types, class_vars, base_field_names
             )
             if private_attributes or base_private_attributes:
-                original_model_post_init = get_model_post_init(namespace, bases)
-                if original_model_post_init is not None:
-                    # if there are private_attributes and a model_post_init function, we handle both
+                if 'model_post_init' in namespace:
+                    original_model_post_init = namespace['model_post_init']
 
-                    @wraps(original_model_post_init)
-                    def wrapped_model_post_init(self: BaseModel, context: Any, /) -> None:
+                    def wrapped_model_post_init(self: BaseModel, __context: Any) -> None:
                         """We need to both initialize private attributes and call the user-defined model_post_init
-                        method.
+                        function.
                         """
-                        init_private_attributes(self, context)
-                        original_model_post_init(self, context)
+                        init_private_attributes(self, __context)
+                        original_model_post_init(self, __context)
 
                     namespace['model_post_init'] = wrapped_model_post_init
                 else:
