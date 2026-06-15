@@ -129,36 +129,9 @@ def collect_model_fields(  # noqa: C901
             continue
 
         for protected_namespace in config_wrapper.protected_namespaces:
-            ns_violation: bool = False
-            if isinstance(protected_namespace, Pattern):
-                ns_violation = protected_namespace.match(ann_name) is not None
-            elif isinstance(protected_namespace, str):
-                ns_violation = ann_name.startswith(protected_namespace)
+            if ann_name.startswith(protected_namespace):
+                raise NameError(f'Field "{ann_name}" has conflict with protected namespace "{protected_namespace}"')
 
-            if ns_violation:
-                for b in bases:
-                    if hasattr(b, ann_name):
-                        if not (issubclass(b, BaseModel) and ann_name in getattr(b, '__pydantic_fields__', {})):
-                            raise NameError(
-                                f'Field "{ann_name}" conflicts with member {getattr(b, ann_name)}'
-                                f' of protected namespace "{protected_namespace}".'
-                            )
-                else:
-                    valid_namespaces = ()
-                    for pn in config_wrapper.protected_namespaces:
-                        if isinstance(pn, Pattern):
-                            if not pn.match(ann_name):
-                                valid_namespaces += (f're.compile({pn.pattern})',)
-                        else:
-                            if not ann_name.startswith(pn):
-                                valid_namespaces += (pn,)
-
-                    warnings.warn(
-                        f'Field "{ann_name}" in {cls.__name__} has conflict with protected namespace "{protected_namespace}".'
-                        '\n\nYou may be able to resolve this warning by setting'
-                        f" `model_config['protected_namespaces'] = {valid_namespaces}`.",
-                        UserWarning,
-                    )
         if _typing_extra.is_classvar_annotation(ann_type):
             class_vars.add(ann_name)
             continue
