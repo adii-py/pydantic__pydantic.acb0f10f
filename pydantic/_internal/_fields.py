@@ -204,10 +204,9 @@ def collect_model_fields(  # noqa: C901
                     # Don't warn when a field exists in a parent class but has not been defined in the current class
                     continue
 
-                warnings.warn(
-                    f'Field name "{ann_name}" in "{cls.__qualname__}" shadows an attribute in parent '
-                    f'"{base.__qualname__}"',
-                    UserWarning,
+                raise NameError(
+                    f'Field name "{ann_name}" shadows an attribute in parent "{base.__qualname__}"; '
+                    f'you might want to use a different field name with "alias=\'{ann_name}\'".'
                 )
 
         if assigned_value is PydanticUndefined:  # no assignment, just a plain annotation
