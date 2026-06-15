@@ -187,29 +187,16 @@ def collect_model_fields(  # noqa: C901
         # "... shadows an attribute" warnings
         generic_origin = getattr(cls, '__pydantic_generic_metadata__', {}).get('origin')
         for base in bases:
-            dataclass_fields = {
-                field.name for field in (dataclasses.fields(base) if dataclasses.is_dataclass(base) else ())
-            }
             if hasattr(base, ann_name):
                 if base is generic_origin:
                     # Don't warn when "shadowing" of attributes in parametrized generics
                     continue
-
-                if ann_name in dataclass_fields:
-                    # Don't warn when inheriting stdlib dataclasses whose fields are "shadowed" by defaults being set
-                    # on the class instance.
-                    continue
-
-                if ann_name not in annotations:
-                    # Don't warn when a field exists in a parent class but has not been defined in the current class
-                    continue
-
                 warnings.warn(
-                    f'Field name "{ann_name}" in "{cls.__qualname__}" shadows an attribute in parent '
-                    f'"{base.__qualname__}"',
+                    f'Field name "{ann_name}" shadows an attribute in parent "{base.__qualname__}"',
                     UserWarning,
                 )
 
+        # when no assignment is present, just a plain annotation
         if assigned_value is PydanticUndefined:  # no assignment, just a plain annotation
             if ann_name in annotations:
                 # field is present in the current model's annotations (and *not* from parent classes)
