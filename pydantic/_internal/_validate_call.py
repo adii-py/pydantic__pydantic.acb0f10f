@@ -111,6 +111,5 @@ class ValidateCallWrapper:
     def __call__(self, *args: Any, **kwargs: Any) -> Any:
         res = self.__pydantic_validator__.validate_python(pydantic_core.ArgsKwargs(args, kwargs))
         if self.__return_pydantic_validator__:
-            return self.__return_pydantic_validator__(res)
-        else:
-            return res
+            return self.__return_pydantic_validator__.validate_python(res)
+        return res
