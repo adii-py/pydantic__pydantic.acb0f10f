@@ -65,7 +65,6 @@ PydanticErrorCodes = Literal[
     'unevaluable-type-annotation',
     'dataclass-init-false-extra-allow',
     'clashing-init-and-init-var',
-    'model-config-invalid-field-name',
     'with-config-on-model',
     'dataclass-on-model',
     'validate-call-type',
