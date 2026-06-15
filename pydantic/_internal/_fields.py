@@ -108,11 +108,6 @@ def collect_model_fields(  # noqa: C901
     FieldInfo_ = import_cached_field_info()
 
     bases = cls.__bases__
-    parent_fields_lookup: dict[str, FieldInfo] = {}
-    for base in reversed(bases):
-        if model_fields := getattr(base, '__pydantic_fields__', None):
-            parent_fields_lookup.update(model_fields)
-
     type_hints = _typing_extra.get_model_type_hints(cls, ns_resolver=ns_resolver)
 
     # https://docs.python.org/3/howto/annotations.html#accessing-the-annotations-dict-of-an-object-in-python-3-9-and-older
@@ -214,21 +209,21 @@ def collect_model_fields(  # noqa: C901
             if ann_name in annotations:
                 # field is present in the current model's annotations (and *not* from parent classes)
                 field_info = FieldInfo_.from_annotation(ann_type)
-            elif ann_name in parent_fields_lookup:
-                # The field was present on one of the (possibly multiple) base classes
-                # copy the field to make sure typevar substitutions don't cause issues with the base classes
-                field_info = copy(parent_fields_lookup[ann_name])
             else:
-                # The field was not found on any base classes; this seems to be caused by fields not getting
-                # generated thanks to models not being fully defined while initializing recursive models.
-                # Nothing stops us from just creating a new FieldInfo for this type hint, so we do this.
-                field_info = FieldInfo_.from_annotation(ann_type)
-
-            if not evaluated:
-                field_info._complete = False
-                # Store the original annotation that should be used to rebuild
-                # the field info later:
-                field_info._original_annotation = ann_type
+                # if field has no default value and is not in __annotations__ this means that it is
+                # defined in a base class and we can take it from there
+                model_fields_lookup: dict[str, FieldInfo] = {}
+                for x in cls.__bases__[::-1]:
+                    model_fields_lookup.update(getattr(x, 'model_fields', {}))
+                if ann_name in model_fields_lookup:
+                    # The field was present on one of the (possibly multiple) base classes
+                    # copy the field to make sure typevar substitutions don't cause issues with the base classes
+                    field_info = copy(model_fields_lookup[ann_name])
+                else:
+                    # The field was not found on any base classes; this seems to be caused by fields not getting
+                    # generated thanks to models not getting fully defined while initializing recursive models.
+                    # Nothing stops us from just creating a new FieldInfo for this type hint, so we do this.
+                    field_info = FieldInfo_.from_annotation(ann_type)
         else:  # An assigned value is present (either the default value, or a `Field()` function)
             _warn_on_nested_alias_in_annotation(ann_type, ann_name)
             if isinstance(assigned_value, FieldInfo_) and ismethoddescriptor(assigned_value.default):
@@ -381,7 +376,7 @@ def collect_dataclass_fields(
         with ns_resolver.push(base):
             for ann_name, dataclass_field in dataclass_fields.items():
                 if ann_name not in base.__dict__.get('__annotations__', {}):
-                    # `__dataclass_fields__`contains every field, even the ones from base classes.
+                    # `__dataclass_fields__` contains every field, even the ones from base classes.
                     # Only collect the ones defined on `base`.
                     continue
 
@@ -426,7 +421,7 @@ def collect_dataclass_fields(
         for field in fields.values():
             # We don't pass any ns, as `field.annotation`
             # was already evaluated. TODO: is this method relevant?
-            # Can't we juste use `_generics.replace_types`?
+            # Can't we just use `_generics.replace_types`?
             field.apply_typevars_map(typevars_map)
 
     if config_wrapper is not None and config_wrapper.use_attribute_docstrings:
